@@ -280,7 +280,7 @@ Window {
     property bool hasVideo: true
     property bool keepVideo: true
     property bool loadingTransitionComplete: true
-    property int streamFps: 29
+    property bool nativeFpsVisible: false
     property int droppedFrames: 1
     property int videoMode: 0
     property int videoPreset: 0
@@ -291,29 +291,30 @@ Window {
     function dismissStreamPanel() { streamPanelOpen = false; }
     function nativeInputCaptured() { return false; }
     function setStatsOverlayActive(active) {}
+    function setFpsOverlayActive(active) { nativeFpsVisible = active; }
     function setOverlayInteractionActive(active) {}
     function requestOverlayUpdate() {}
     Component.onCompleted: Chiaki.window = root
     Loader {
         anchors.fill: parent
         active: Chiaki.window === root
-        sourceComponent: UI.StreamView {}
+        sourceComponent: UI.StreamView { objectName: "testStreamView" }
     }
 })", QUrl::fromLocalFile(QStringLiteral(KBM_QML_DIR "/StreamTest.qml")));
     check(engine.rootObjects().size() == 4, "stream view loads");
     auto streamWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
     settle();
-    auto badge = streamWindow->findChild<QQuickItem *>("streamFpsBadge");
-    check(badge && !badge->isVisible(), "FPS stays hidden while connecting");
-    badge->parentItem()->setProperty("sessionLoading", false);
+    auto streamView = streamWindow->findChild<QQuickItem *>("testStreamView");
+    check(streamView && !streamWindow->property("nativeFpsVisible").toBool(), "FPS stays hidden while connecting");
+    streamView->setProperty("sessionLoading", false);
     settle();
-    check(badge->isVisible() && badge->x() == 8 && badge->y() == 8, "FPS appears at the top left during video");
+    check(streamWindow->property("nativeFpsVisible").toBool(), "FPS is requested from the native overlay during video");
     auto chiaki = engine.singletonInstance<QObject *>(qmlTypeId("org.streetpea.chiaking", 1, 0, "Chiaki"));
     auto fpsSettings = chiaki->property("settings").value<QObject *>();
     fpsSettings->setProperty("showFps", false);
-    check(!badge->isVisible(), "FPS can be hidden independently of the stats overlay");
+    check(!streamWindow->property("nativeFpsVisible").toBool(), "FPS can be hidden independently of the stats overlay");
     fpsSettings->setProperty("showFps", true);
-    check(badge->isVisible(), "FPS can be restored during playback");
+    check(streamWindow->property("nativeFpsVisible").toBool(), "FPS can be restored during playback");
     auto menuController = streamWindow->findChild<QObject *>("streamMenuController");
     auto menuWindow = streamWindow->findChild<QQuickWindow *>("separateStreamMenu");
     check(menuController && menuWindow, "both stream-menu presentations are available");
@@ -328,6 +329,7 @@ Window {
             check(menuController->property("open").toBool() && streamWindow->property("grabs").toInt() == 1,
                   "stream menu opens and grabs input once");
             check(menuWindow->isVisible() == (renderer == 1), "stream menu uses the correct window for the renderer");
+            check(!streamWindow->property("nativeFpsVisible").toBool(), "FPS is hidden while the menu is open");
             if (renderer == 1) {
                 QKeyEvent press(QEvent::KeyPress, Qt::Key_O, Qt::ControlModifier);
                 QCoreApplication::sendEvent(menuWindow, &press);

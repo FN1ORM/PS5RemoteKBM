@@ -18,6 +18,11 @@ Item {
     readonly property bool useSeparateMenuWindow: Chiaki.window.runtimeRendererBackend === 1
     readonly property int streamMenuHeight: Math.max(1, Math.min(370, height - 24))
     readonly property bool streamStatsVisible: Chiaki.settings.showStreamStats && !!Chiaki.session && !menuController.open && !root.streamPanelOpen && !sessionLoading && !sessionError && !(Chiaki.settings.audioVideoDisabled & 0x02)
+    readonly property bool streamFpsVisible: visible && Chiaki.settings.showFps
+        && !!Chiaki.session && Chiaki.session.connected && Chiaki.window.hasVideo
+        && !sessionLoading && !sessionError && !menuController.open && !root.streamPanelOpen
+        && !sessionStopDialogActive && !sessionPinDialogActive && !Chiaki.session.cantDisplay
+        && !(Chiaki.settings.audioVideoDisabled & 0x02)
     property int separateMenuX: 0
     property int separateMenuY: 0
     property int separateMenuWidth: 0
@@ -86,6 +91,11 @@ Item {
         updateSeparateMenuGeometry();
         updateOverlayInteractionActive();
         Chiaki.window.setStatsOverlayActive(streamStatsVisible);
+        Chiaki.window.setFpsOverlayActive(streamFpsVisible);
+    }
+    onStreamFpsVisibleChanged: {
+        if (Chiaki.window)
+            Chiaki.window.setFpsOverlayActive(streamFpsVisible);
     }
     onStreamStatsVisibleChanged: {
         if (Chiaki.window)
@@ -264,26 +274,6 @@ Item {
             }
         }
         Keys.onEscapePressed: root.showMainView()
-    }
-
-    Rectangle {
-        objectName: "streamFpsBadge"
-        anchors { top: parent.top; left: parent.left; margins: 8 }
-        width: fpsText.implicitWidth + 14
-        height: fpsText.implicitHeight + 6
-        radius: 4
-        color: "#b0181c1b"
-        visible: Chiaki.settings.showFps && !!Chiaki.session && Chiaki.session.connected
-                 && Chiaki.window.hasVideo && !view.sessionLoading && !view.sessionError
-                 && !menuController.open && !root.streamPanelOpen && !Chiaki.session.cantDisplay
-                 && !(Chiaki.settings.audioVideoDisabled & 0x02)
-        Text {
-            id: fpsText
-            anchors.centerIn: parent
-            text: qsTr("%1 FPS").arg(Chiaki.window.streamFps >= 0 ? Chiaki.window.streamFps : "–")
-            font.pixelSize: 13
-            color: "white"
-        }
     }
 
     ColumnLayout {

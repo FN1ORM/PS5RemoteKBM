@@ -2568,6 +2568,7 @@ QmlMainWindow::~QmlMainWindow()
         settings->Sync();
     }
 
+    delete std::exchange(fps_overlay_widget, nullptr);
     if (stats_overlay_widget) {
         stats_overlay_widget->hide();
         delete stats_overlay_widget;
@@ -2830,6 +2831,37 @@ void QmlMainWindow::setStatsOverlayActive(bool active)
         updateStatsOverlayGeometry();
     if (previous != stats_overlay_visible)
         emit statsOverlayActiveChanged();
+}
+
+void QmlMainWindow::setFpsOverlayActive(bool active)
+{
+    fps_overlay_requested = active;
+    updateFpsOverlay();
+}
+
+void QmlMainWindow::updateFpsOverlay()
+{
+    if (!fps_overlay_widget)
+        return;
+
+    // Keep this badge in a small native window so FPS updates never redraw the
+    // offscreen Qt Quick texture composited into the video swapchain.
+    if (!fps_overlay_requested || !session || !isVisible() || visibility() == QWindow::Minimized || !isActive()) {
+        fps_overlay_widget->hide();
+        return;
+    }
+
+    const QString text = tr("%1 FPS").arg(stream_fps >= 0 ? QString::number(stream_fps) : QStringLiteral("–"));
+    if (fps_overlay_widget->text() != text) {
+        fps_overlay_widget->setText(text);
+        fps_overlay_widget->adjustSize();
+    }
+    fps_overlay_widget->move(mapToGlobal(QPoint(8, 8)));
+    if (!fps_overlay_widget->isVisible()) {
+        fps_overlay_widget->winId();
+        fps_overlay_widget->windowHandle()->setTransientParent(this);
+        fps_overlay_widget->show();
+    }
 }
 
 void QmlMainWindow::noteLoadingTransitionComplete()
@@ -5165,6 +5197,19 @@ renderer_backend_ready:
     native_input = new KbmInput(this);
     backend = new QmlBackend(settings, this);
     stats_overlay_widget = new StatsOverlayWidget(this, backend);
+    fps_overlay_widget = new QLabel(nullptr, Qt::ToolTip | Qt::FramelessWindowHint |
+        Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput);
+    fps_overlay_widget->setAttribute(Qt::WA_ShowWithoutActivating);
+    fps_overlay_widget->setAttribute(Qt::WA_TransparentForMouseEvents);
+    fps_overlay_widget->setAlignment(Qt::AlignCenter);
+    fps_overlay_widget->setMinimumSize(60, 23);
+    fps_overlay_widget->setStyleSheet(QStringLiteral(
+        "QLabel { color: white; background: #181c1b; font-size: 13px; padding: 3px 7px; }"));
+    connect(this, &QmlMainWindow::streamFpsChanged, this, &QmlMainWindow::updateFpsOverlay);
+    connect(this, &QWindow::activeChanged, this, &QmlMainWindow::updateFpsOverlay);
+    connect(this, &QWindow::visibilityChanged, this, &QmlMainWindow::updateFpsOverlay);
+    connect(this, &QWindow::xChanged, this, &QmlMainWindow::updateFpsOverlay);
+    connect(this, &QWindow::yChanged, this, &QmlMainWindow::updateFpsOverlay);
     connect(backend, &QmlBackend::sessionChanged, this, [this, exit_app_on_stream_exit](StreamSession *s) {
         const bool preserve_startup_warmup = s && startup_warmup_preserve_next_session_change;
         startup_warmup_preserve_next_session_change = false;
