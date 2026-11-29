@@ -90,7 +90,7 @@ pragma Singleton
 import QtQml
 QtObject {
     enum VideoMode { Normal, Zoom, Stretch }
-    enum VideoPreset { Default, HighQuality, HighQualitySpatial, HighQualityAdvancedSpatial, Custom }
+    enum VideoPreset { Default, HighQuality, HighQualitySpatial, HighQualityAdvancedSpatial, Custom, EnhancedDetail }
 })");
     enums.close();
     qmlRegisterSingletonType(QUrl::fromLocalFile(enums.fileName()), "org.streetpea.chiaking", 1, 0, "ChiakiWindow");

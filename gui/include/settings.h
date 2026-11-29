@@ -65,7 +65,8 @@ enum class PlaceboPreset {
 	HighQuality,
 	HighQualitySpatial,
 	HighQualityAdvancedSpatial,
-	Custom
+	Custom,
+	EnhancedDetail
 };
 
 enum class RenderBackend {

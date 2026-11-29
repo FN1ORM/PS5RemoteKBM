@@ -106,7 +106,8 @@ public:
         HighQuality,
         HighQualitySpatial,
         HighQualityAdvancedSpatial,
-        Custom
+        Custom,
+        EnhancedDetail
     };
     Q_ENUM(VideoPreset);
 
@@ -477,6 +478,7 @@ private:
     VkPhysicalDeviceDriverProperties vk_device_driver_props = {};
     pl_options renderparams_opts = {};
     bool renderparams_changed = false;
+    const struct pl_hook *detail_hook = nullptr;
     const struct pl_hook *fsr_hook = nullptr;
     const struct pl_hook *fsrcnnx_hook_8 = nullptr;
     const struct pl_hook *fsrcnnx_hook_16 = nullptr;

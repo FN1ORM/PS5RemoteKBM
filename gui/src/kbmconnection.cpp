@@ -59,12 +59,15 @@ void showKbmConnectionTools(QWindow *owner, Settings *settings) {
         ChiakiVideoResolutionPreset resolution;
         ChiakiVideoFPSPreset fps;
         unsigned bitrate;
+        ChiakiCodec codec = CHIAKI_CODEC_H264;
     };
     static const QualityPreset qualityPresets[] = {
         {"Low bandwidth — 540p / 30 fps / H.264 / 2 Mbps", CHIAKI_VIDEO_RESOLUTION_PRESET_540p, CHIAKI_VIDEO_FPS_PRESET_30, 2000},
         {"Stable connection — 720p / 30 fps / H.264 / 5 Mbps", CHIAKI_VIDEO_RESOLUTION_PRESET_720p, CHIAKI_VIDEO_FPS_PRESET_30, 5000},
         {"Responsive — 720p / 60 fps / H.264 / 8 Mbps", CHIAKI_VIDEO_RESOLUTION_PRESET_720p, CHIAKI_VIDEO_FPS_PRESET_60, 8000},
         {"Clearer picture — 1080p / 60 fps / H.264 / 15 Mbps", CHIAKI_VIDEO_RESOLUTION_PRESET_1080p, CHIAKI_VIDEO_FPS_PRESET_60, 15000},
+        {"High fidelity — 1080p / 60 fps / HEVC SDR / 25 Mbps", CHIAKI_VIDEO_RESOLUTION_PRESET_1080p,
+            CHIAKI_VIDEO_FPS_PRESET_60, 25000, CHIAKI_CODEC_H265},
     };
     auto presets=new QComboBox;
     for (const auto &preset : qualityPresets)
@@ -90,7 +93,8 @@ void showKbmConnectionTools(QWindow *owner, Settings *settings) {
         safeSettings->SetFPSRemotePS5(preset.fps);
         safeSettings->SetBitrateLocalPS5(preset.bitrate);
         safeSettings->SetBitrateRemotePS5(preset.bitrate);
-        safeSettings->SetCodecLocalPS5(CHIAKI_CODEC_H264);safeSettings->SetCodecRemotePS5(CHIAKI_CODEC_H264);
+        safeSettings->SetCodecLocalPS5(preset.codec);
+        safeSettings->SetCodecRemotePS5(preset.codec);
         safeSettings->SetIDROnFECFailureEnabled(recoverPicture->isChecked());
         safeSettings->Sync();
         note->setText("Saved for both PS5 profiles. Reconnect to apply the quality and picture recovery settings.");

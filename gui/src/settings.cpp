@@ -710,7 +710,8 @@ static const QMap<PlaceboPreset, QString> placebo_preset_values = {
 	{ PlaceboPreset::HighQuality, "high_quality" },
 	{ PlaceboPreset::HighQualitySpatial, "high_quality_spatial" },
 	{ PlaceboPreset::HighQualityAdvancedSpatial, "high_quality_advanced_spatial" },
-	{ PlaceboPreset::Custom, "custom" }
+	{ PlaceboPreset::Custom, "custom" },
+	{ PlaceboPreset::EnhancedDetail, "enhanced_detail" }
 };
 
 static const PlaceboPreset placebo_preset_default = PlaceboPreset::HighQuality;

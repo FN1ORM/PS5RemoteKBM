@@ -220,6 +220,11 @@ F4 opens **Connection and quality**. The presets apply to the next session and c
 | Stable connection | 720p / 30 fps, H.264 SDR | 5 Mbps | Try when the 2 Mbps stream stays steady |
 | Responsive | 720p / 60 fps, H.264 SDR | 8 Mbps | Prefer for aiming once the path sustains it |
 | Clearer picture | 1080p / 60 fps, H.264 SDR | 15 Mbps | Test after the lower presets are stable |
+| High fidelity | 1080p / 60 fps, HEVC SDR | 25 Mbps | Try on a stable connection for fewer compression artifacts |
+
+Select **High fidelity**, apply it, and reconnect. The bitrate is a request. The console can send less depending on the game scene and connection. If playback drops frames, compare with **Clearer picture**.
+
+For sharper edges at your current stream resolution, open **Ctrl+O → Video processing → Enhanced detail**. You can compare it with **High quality** during the same session. Enhanced detail works on a 1080p display and adds some GPU work.
 
 If you see large smeared blocks, try **Request a fresh keyframe when video recovery fails** in **Settings → Stream** or in F4. The app asks the PS5 for a fresh reference picture when it cannot reconstruct a damaged frame. The picture can pause while it waits. Compare it on and off at the same bitrate to see which behavior you prefer.
 

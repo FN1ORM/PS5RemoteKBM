@@ -2686,6 +2686,7 @@ QmlMainWindow::~QmlMainWindow()
     pl_renderer_destroy(&placebo_renderer);
     // User shader hooks hold a reference to the GPU (their descriptors destroy
     // buffers/textures via p->gpu), so they must be released before the GPU is.
+    pl_mpv_user_shader_destroy(&detail_hook);
     pl_mpv_user_shader_destroy(&fsr_hook);
     pl_mpv_user_shader_destroy(&fsrcnnx_hook_8);
     pl_mpv_user_shader_destroy(&fsrcnnx_hook_16);
@@ -2975,6 +2976,7 @@ const struct pl_filter_config *QmlMainWindow::effectiveFrameMixerConfig(const st
     case VideoPreset::HighQuality:
     case VideoPreset::HighQualitySpatial:
     case VideoPreset::HighQualityAdvancedSpatial:
+    case VideoPreset::EnhancedDetail:
         return frame_mixer_config(settings);
     }
 
@@ -3000,6 +3002,7 @@ bool QmlMainWindow::configuredFrameMixerEnabledForScheduling() const
     case VideoPreset::HighQuality:
     case VideoPreset::HighQualitySpatial:
     case VideoPreset::HighQualityAdvancedSpatial:
+    case VideoPreset::EnhancedDetail:
         return frame_mixer_config(settings) != nullptr;
     }
 
@@ -5357,6 +5360,7 @@ renderer_backend_ready:
     this->renderparams_opts = pl_options_alloc(this->placebo_log);
     pl_options_reset(this->renderparams_opts, &pl_render_high_quality_params);
     this->renderparams_changed = true;
+    this->detail_hook = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/detail-enhancement.glsl"));
     this->fsr_hook = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSR.glsl"));
     this->fsrcnnx_hook_8 = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSRCNNX_x2_8-0-4-1.glsl"));
     this->fsrcnnx_hook_16 = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSRCNNX_x2_16-0-4-1.glsl"));
@@ -5374,6 +5378,9 @@ renderer_backend_ready:
         break;
     case PlaceboPreset::HighQualityAdvancedSpatial:
         setVideoPreset(VideoPreset::HighQualityAdvancedSpatial);
+        break;
+    case PlaceboPreset::EnhancedDetail:
+        setVideoPreset(VideoPreset::EnhancedDetail);
         break;
     case PlaceboPreset::Custom:
         setVideoPreset(VideoPreset::Custom);
@@ -6724,16 +6731,9 @@ void QmlMainWindow::render()
             this->renderparams_opts->params.deinterlace_params = render_params->deinterlace_params;
         break;
     case VideoPreset::HighQuality:
-        render_params = &pl_render_high_quality_params;
-        if (render_params->deinterlace_params)
-            this->renderparams_opts->params.deinterlace_params = render_params->deinterlace_params;
-        break;
     case VideoPreset::HighQualitySpatial:
-        render_params = &pl_render_high_quality_params;
-        if (render_params->deinterlace_params)
-            this->renderparams_opts->params.deinterlace_params = render_params->deinterlace_params;
-        break;
     case VideoPreset::HighQualityAdvancedSpatial:
+    case VideoPreset::EnhancedDetail:
         render_params = &pl_render_high_quality_params;
         if (render_params->deinterlace_params)
             this->renderparams_opts->params.deinterlace_params = render_params->deinterlace_params;
@@ -7579,10 +7579,14 @@ void QmlMainWindow::render()
                                                fsr_hook, fsrcnnx_hook_8, fsrcnnx_hook_16);
         }
     }
-    const struct pl_hook *active_hooks[] = {fsrcnnx_hook};
-    if (fsrcnnx_hook) {
+    const struct pl_hook *active_hooks[] = {
+        video_preset == VideoPreset::EnhancedDetail ? detail_hook : fsrcnnx_hook,
+    };
+    if (active_hooks[0]) {
         params.hooks = active_hooks;
         params.num_hooks = 1;
+    }
+    if (fsrcnnx_hook) {
         switch (video_preset) {
         case VideoPreset::HighQualitySpatial:
             if (fsrcnnx_hook == fsr_hook)

@@ -123,9 +123,9 @@ Rectangle {
                         Layout.minimumWidth: 0
                         readonly property var presets: [ChiakiWindow.VideoPreset.Default, ChiakiWindow.VideoPreset.HighQuality,
                             ChiakiWindow.VideoPreset.HighQualitySpatial, ChiakiWindow.VideoPreset.HighQualityAdvancedSpatial,
-                            ChiakiWindow.VideoPreset.Custom]
+                            ChiakiWindow.VideoPreset.Custom, ChiakiWindow.VideoPreset.EnhancedDetail]
                         model: [qsTr("Default"), qsTr("High quality"), qsTr("High quality + spatial"),
-                            qsTr("High quality + advanced spatial"), qsTr("Custom")]
+                            qsTr("High quality + advanced spatial"), qsTr("Custom"), qsTr("Enhanced detail")]
                         currentIndex: presets.indexOf(Chiaki.window.videoPreset)
                         onActivated: index => {
                             Chiaki.window.videoPreset = presets[index];
