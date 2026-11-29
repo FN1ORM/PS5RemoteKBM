@@ -43,18 +43,26 @@ int main(int argc,char **argv) {
     reopened.setValue(KbmProfiles::microphoneHotkeySetting, int(Qt::Key_F1));
     if (KbmProfiles::loadMicrophoneHotkey(reopened) != Qt::Key_Apostrophe) return 9;
     s.beginGroup("profiles/LegacyTriggers");
-    s.setValue("key0", int(Qt::Key_1));
-    s.setValue(QString("mouse%1").arg(kbm::R2Half), 3);
-    QMap<int, int> triggerKeys{{kbm::L2Quarter, Qt::Key_1}, {kbm::L2Half, Qt::Key_2}, {kbm::R2Half, Qt::Key_5}};
+    // Older profiles may override a default key or have saved the former 50% key.
+    s.setValue("key0", int(Qt::Key_2));
+    s.setValue("key31", int(Qt::Key_F7));
+    kbm::Config triggerConfig;
+    QMap<int, int> triggerKeys{{kbm::L2Pressure, Qt::Key_2}, {kbm::R2Pressure, Qt::Key_5}};
     QMap<int, int> triggerMouse{{kbm::R2, 1}, {kbm::L2, 2}};
-    KbmProfiles::load(s, b, triggerKeys, triggerMouse);
-    if (triggerKeys[kbm::Cross] != Qt::Key_1 || triggerKeys[kbm::L2Quarter] != 0
-        || triggerKeys[kbm::L2Half] != Qt::Key_2 || triggerMouse[kbm::R2Half] != 0
-        || triggerMouse[kbm::L2] != 2 || triggerMouse[kbm::R2] != 1) return 10;
-    triggerKeys[kbm::L2Quarter] = Qt::Key_F6;
-    KbmProfiles::save(s, b, triggerKeys, triggerMouse);
+    KbmProfiles::load(s, triggerConfig, triggerKeys, triggerMouse);
+    if (triggerKeys[kbm::Cross] != Qt::Key_2 || triggerKeys[kbm::L2Pressure] != 0
+        || triggerKeys[kbm::R2Pressure] != Qt::Key_F7 || triggerConfig.l2Pressure != 50
+        || triggerConfig.r2Pressure != 50 || triggerMouse[kbm::L2] != 2 || triggerMouse[kbm::R2] != 1) return 10;
+
+    triggerKeys[kbm::L2Pressure] = Qt::Key_F6;
+    triggerKeys[kbm::R2Pressure] = 0;
+    triggerConfig.l2Pressure = 37;
+    triggerConfig.r2Pressure = 83;
+    KbmProfiles::save(s, triggerConfig, triggerKeys, triggerMouse);
     triggerKeys.clear();
-    KbmProfiles::load(s, b, triggerKeys, triggerMouse);
-    if (triggerKeys[kbm::L2Quarter] != Qt::Key_F6 || triggerKeys[kbm::R2Half] != Qt::Key_5) return 11;
+    triggerConfig = {};
+    KbmProfiles::load(s, triggerConfig, triggerKeys, triggerMouse);
+    if (triggerKeys[kbm::L2Pressure] != Qt::Key_F6 || triggerKeys[kbm::R2Pressure] != 0
+        || triggerConfig.l2Pressure != 37 || triggerConfig.r2Pressure != 83 || s.value("key31").toInt() != Qt::Key_F7) return 11;
     std::puts("PASS: input profiles, microphone shortcut persistence, and reserved keys");
 }

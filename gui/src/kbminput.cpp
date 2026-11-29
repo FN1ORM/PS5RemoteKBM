@@ -15,6 +15,8 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QSpinBox>
+#include <QStackedWidget>
 #include <QCheckBox>
 #include <QScrollArea>
 #include <QKeyEvent>
@@ -75,7 +77,7 @@ void KbmInput::defaults() {
         Qt::Key_P,0,0,Qt::Key_W,Qt::Key_S,Qt::Key_A,Qt::Key_D,Qt::Key_Control,
         KbmProfiles::bindingKey(Qt::Key_8,Qt::KeypadModifier),KbmProfiles::bindingKey(Qt::Key_2,Qt::KeypadModifier),
         KbmProfiles::bindingKey(Qt::Key_4,Qt::KeypadModifier),KbmProfiles::bindingKey(Qt::Key_6,Qt::KeypadModifier),
-        Qt::Key_1, Qt::Key_2, Qt::Key_3, Qt::Key_4, Qt::Key_5, Qt::Key_6};
+        Qt::Key_2, Qt::Key_5};
     for(int a=0;a<kbm::Count;++a) if(bindings[a]) keys.insert(a,bindings[a]);
     mouseButtons.insert(kbm::R2,1); mouseButtons.insert(kbm::L2,2);
 }
@@ -263,10 +265,9 @@ bool KbmInput::eventFilter(QObject *object,QEvent *event) {
                 // releases the same physical input across a Num Lock change.
                 const int64_t physical=e->nativeScanCode()?e->nativeScanCode():key;
                 for(auto it=keys.cbegin();it!=keys.cend();++it) {
-                    // Partial trigger keys default to the number row. A keypad key
-                    // can drive them only if it is explicitly assigned.
+                    // An adjustable trigger can use a keypad key when explicitly assigned.
                     const bool matches = it.value() == matched
-                        && (key == matched || !kbm::isPartialTrigger(it.key()));
+                        && (key == matched || !kbm::isAdjustableTrigger(it.key()));
                     if(!down || matches)
                         engine.key(-1-physical*kbm::Count-it.key(),kbm::Action(it.key()),down);
                 }
@@ -349,7 +350,7 @@ void KbmInput::buildControls(int initialPage, int initialAction)
     auto picture = new KbmControlMap([actions](kbm::Action a) { actions->setCurrentIndex(a); });
     tabs->addTab(picture, "Picture");
     auto table = new QTreeWidget;
-    table->setHeaderLabels({"Control", "Keyboard", "Mouse button"});
+    table->setHeaderLabels({"Control", "Keyboard", "Mouse button / pull"});
     table->setRootIsDecorated(false);
     table->setAlternatingRowColors(true);
     table->setUniformRowHeights(true);
@@ -399,19 +400,27 @@ void KbmInput::buildControls(int initialPage, int initialAction)
     grid->setContentsMargins(0, 4, 0, 0);
     grid->addWidget(new QLabel("Control"), 0, 0);
     grid->addWidget(new QLabel("Keyboard"), 0, 1);
-    grid->addWidget(new QLabel("Mouse button"), 0, 3);
+    auto inputLabel = new QLabel;
+    grid->addWidget(inputLabel, 0, 3);
     auto key = new QPushButton;
     key->setObjectName("keyBinding");
     key->setToolTip("Click, then press a key. Esc cancels.");
     auto clear = new QPushButton("Clear");
     clear->setAccessibleName("Clear keyboard binding");
     auto mouse = new QComboBox;
-    mouse->setPlaceholderText(tr("Keyboard only"));
     mouse->addItems({"Unbound", "Left", "Right", "Middle", "Side 1", "Side 2"});
     grid->addWidget(actions, 1, 0);
     grid->addWidget(key, 1, 1);
     grid->addWidget(clear, 1, 2);
-    grid->addWidget(mouse, 1, 3);
+    auto pressure = new QSpinBox;
+    pressure->setRange(0, 100);
+    pressure->setKeyboardTracking(false);
+    pressure->setSuffix(tr("%"));
+    pressure->setAccessibleName(tr("Trigger pull percentage"));
+    auto inputOption = new QStackedWidget;
+    inputOption->addWidget(mouse);
+    inputOption->addWidget(pressure);
+    grid->addWidget(inputOption, 1, 3);
     grid->setColumnStretch(0, 3);
     grid->setColumnStretch(1, 2);
     grid->setColumnStretch(3, 2);
@@ -425,22 +434,34 @@ void KbmInput::buildControls(int initialPage, int initialAction)
     layout->addLayout(footer);
     connect(close, &QPushButton::clicked, dialog, &QDialog::reject);
 
-    rebuildBindings = [this, actions, table, picture, key, mouse, clear, microphoneKey, resetMicrophone] {
+    rebuildBindings = [this, actions, table, picture, key, mouse, clear, microphoneKey, resetMicrophone,
+                       inputLabel, inputOption, pressure] {
         microphoneKey->setText(binding == microphoneBinding ? tr("Press a shortcut…") : microphoneHotkey());
         resetMicrophone->setEnabled(microphone_hotkey != KbmProfiles::defaultMicrophoneHotkey);
         const int selected = actions->currentIndex();
-        const QSignalBlocker blockTable(table), blockMouse(mouse);
+        const QSignalBlocker blockTable(table), blockMouse(mouse), blockPressure(pressure);
+        const auto pull = [this](int action) {
+            return action == kbm::L2Pressure ? engine.config.l2Pressure : engine.config.r2Pressure;
+        };
         for (int a = 0; a < kbm::Count; ++a) {
             auto item = table->topLevelItem(a);
             item->setText(1, keys.value(a) ? QKeySequence(keys.value(a)).toString(QKeySequence::NativeText) : "Unbound");
-            item->setText(2, kbm::isPartialTrigger(a) ? tr("Keyboard only") : mouse->itemText(mouseButtons.value(a)));
+            item->setText(2, kbm::isAdjustableTrigger(a)
+                ? tr("%1% pull").arg(pull(a)) : mouse->itemText(mouseButtons.value(a)));
         }
         table->setCurrentItem(table->topLevelItem(selected));
         picture->setAction(kbm::Action(selected));
         key->setText(binding == selected ? "Press a key…" : table->topLevelItem(selected)->text(1));
         clear->setEnabled(keys.value(selected) != 0);
-        mouse->setEnabled(!kbm::isPartialTrigger(selected));
-        mouse->setCurrentIndex(kbm::isPartialTrigger(selected) ? -1 : mouseButtons.value(selected));
+        if (kbm::isAdjustableTrigger(selected)) {
+            inputLabel->setText(tr("Trigger pull"));
+            pressure->setValue(pull(selected));
+            inputOption->setCurrentWidget(pressure);
+        } else {
+            inputLabel->setText(tr("Mouse button"));
+            mouse->setCurrentIndex(mouseButtons.value(selected));
+            inputOption->setCurrentWidget(mouse);
+        }
     };
     connect(microphoneKey, &QPushButton::clicked, dialog, [this] {
         binding = microphoneBinding;
@@ -468,6 +489,16 @@ void KbmInput::buildControls(int initialPage, int initialAction)
     connect(mouse, &QComboBox::currentIndexChanged, dialog, [this, actions](int index) {
         binding = -1;
         mouseButtons[actions->currentIndex()] = index;
+        save();
+        rebuildBindings();
+    });
+    connect(pressure, &QSpinBox::valueChanged, dialog, [this, actions](int percent) {
+        const auto action = actions->currentIndex();
+        if (!kbm::isAdjustableTrigger(action))
+            return;
+        release();
+        auto &pull = action == kbm::L2Pressure ? engine.config.l2Pressure : engine.config.r2Pressure;
+        pull = percent;
         save();
         rebuildBindings();
     });

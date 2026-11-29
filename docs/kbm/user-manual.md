@@ -303,7 +303,7 @@ Different metrics describe different stages. Do not call a short smooth interval
 
 To change the microphone shortcut, open **F2**, click the current key beside **Microphone toggle**, and press a key or a Ctrl/Shift combination. The shortcut applies across input profiles and takes priority over a matching controller binding during gameplay. **Reset** restores apostrophe. The stream menu shows the active shortcut.
 
-Hold **1 / 2 / 3** on the number row for **L2 at 25% / 50% / 75%**, or **4 / 5 / 6** for the same steps on **R2**. Release the key to release that trigger. When multiple inputs for one trigger are held, the strongest pull wins. The default mouse buttons still give a full pull. Find and rebind the six keyboard actions under **F2 → Picture → L2 or R2**, or in **List**. An existing key assignment takes precedence over a new default during upgrade.
+Hold **2** for L2 or **5** for R2 on the number row. Each key starts at **50%** pull. Set each percentage independently from **0–100%** under **F2 → Picture → L2 or R2 → Adjustable**, or select the adjustable action in **List**. The key and percentage are saved in your input profile. Profiles from the fixed-pressure version keep their former 50% keys. The mouse buttons still give a full pull and take priority while held.
 
 Control is deliberately unarmed until F1. Switching applications, losing focus, opening controls, minimizing, moving/resizing the window and disconnecting release capture and held controls. Return to the stream and press F1 again. Escape is for releasing the laptop mouse; use C for the game's Circle action.
 

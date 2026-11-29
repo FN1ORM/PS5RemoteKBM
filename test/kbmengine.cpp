@@ -40,40 +40,37 @@ static void check_remote_input_gate()
     check(!gate.Suppresses(state), "fresh input works after release despite controller drift");
 }
 
-static void check_partial_triggers()
+static void check_adjustable_triggers()
 {
     using namespace kbm;
     Engine input;
-    const Action left[] = {L2Quarter, L2Half, L2ThreeQuarters};
-    const Action right[] = {R2Quarter, R2Half, R2ThreeQuarters};
-    const int pressure[] = {64, 128, 191};
+    input.key(1, L2Pressure, true);
+    input.key(2, R2Pressure, true);
+    const auto defaults = input.tick(0);
+    check(defaults.l2 == 128 && defaults.r2 == 128 && !defaults.buttons, "adjustable pulls start at 50%");
 
-    for (int i = 0; i < 3; ++i) {
-        input.key(i, left[i], true);
-        input.key(3 + i, right[i], true);
-        const auto report = input.tick(i);
-        check(report.l2 == pressure[i] && report.r2 == pressure[i] && !report.buttons,
-            "partial trigger presses send analog values");
-    }
-
-    input.key(10, R2, true);
-    input.key(2, L2ThreeQuarters, false);
-    const auto full = input.tick(3);
-    check(full.l2 == 128 && full.r2 == 255, "full press overrides partial pressure on its own trigger");
-    input.key(10, R2, false);
-    check(input.tick(4).r2 == 191, "full press release restores held partial pressure");
-    input.key(5, R2ThreeQuarters, false);
-    input.key(4, R2Half, false);
-    check(input.tick(5).r2 == 64, "release falls back to the next held pressure");
-    input.key(3, R2Quarter, false);
-    check(input.tick(6).r2 == 0, "release of the last key neutralizes the right trigger");
+    input.config.l2Pressure = 37;
+    input.config.r2Pressure = 83;
+    const auto custom = input.tick(1);
+    check(custom.l2 == 94 && custom.r2 == 212, "arbitrary percentages are converted independently");
+    input.key(3, R2, true);
+    const auto full = input.tick(2);
+    check(full.r2 == 255 && full.l2 == 94, "full pull overrides only its own trigger");
+    input.key(3, R2, false);
+    check(input.tick(3).r2 == 212, "full pull release restores the adjustable pull");
+    input.config.l2Pressure = -5;
+    input.config.r2Pressure = 125;
+    const auto limits = input.tick(4);
+    check(limits.l2 == 0 && limits.r2 == 255, "percentage stays within 0 to 100");
+    input.key(2, R2Pressure, false);
+    check(input.tick(5).r2 == 0, "release neutralizes the trigger");
+    input.config.l2Pressure = 60;
     input.reset();
-    const auto neutral = input.tick(7);
-    check(!neutral.l2 && !neutral.r2, "capture reset neutralizes partial triggers");
+    check(input.tick(6).l2 == 0, "capture reset neutralizes held trigger");
 }
 
 int main() {
-    check_partial_triggers();
+    check_adjustable_triggers();
     check_remote_input_gate();
     using namespace kbm;
     Engine e;

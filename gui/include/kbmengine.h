@@ -14,15 +14,16 @@ enum Action { Cross, Circle, Square, Triangle, DLeft, DRight, DUp, DDown,
     L1, R1, L3, R3, Options, Share, Touchpad, PS, L2, R2,
     Up, Down, Left, Right, Walk,
     RightStickUp, RightStickDown, RightStickLeft, RightStickRight,
-    L2Quarter, L2Half, L2ThreeQuarters, R2Quarter, R2Half, R2ThreeQuarters, Count };
+    L2Pressure, R2Pressure, Count };
 
-constexpr bool isPartialTrigger(int action)
+constexpr bool isAdjustableTrigger(int action)
 {
-    return action >= L2Quarter && action <= R2ThreeQuarters;
+    return action == L2Pressure || action == R2Pressure;
 }
 struct Config {
     double sensitivityX=1, sensitivityY=1, exponent=1, deadzone=0,
         antiDeadzone=0, smoothingMs=16, recenterMs=35, maximum=1, walkTilt=.45;
+    int l2Pressure = 50, r2Pressure = 50;
     bool invertY=false, rollingWindow=false;
     void sanitize() {
         auto limit=[](double v,double lo,double hi,double fallback) {
@@ -33,6 +34,8 @@ struct Config {
         deadzone=limit(deadzone,0,.95,0); antiDeadzone=limit(antiDeadzone,0,maximum,0);
         smoothingMs=limit(smoothingMs,0,200,16); recenterMs=limit(recenterMs,0,500,35);
         walkTilt=limit(walkTilt,.05,1,.45);
+        l2Pressure = std::max(0, std::min(l2Pressure, 100));
+        r2Pressure = std::max(0, std::min(r2Pressure, 100));
     }
 };
 struct Report {
@@ -46,14 +49,12 @@ class Engine {
     // releasing one of two keys bound to the same action cannot release the other.
     std::map<int64_t,Action> held;
     double lastMovement=-1, previous=-1, lastX=0,lastY=0, releaseX=0,releaseY=0;
-    static uint8_t triggerPressure(const std::set<Action> &actions, Action full,
-        Action quarter, Action half, Action threeQuarters)
+    static uint8_t triggerPressure(const std::set<Action> &actions, Action full, Action adjustable, int percent)
     {
-        // Use the strongest held input, rounding each step to the nearest byte.
-        if (actions.count(full)) return 255;
-        if (actions.count(threeQuarters)) return 191;
-        if (actions.count(half)) return 128;
-        if (actions.count(quarter)) return 64;
+        if (actions.count(full))
+            return 255;
+        if (actions.count(adjustable))
+            return static_cast<uint8_t>((percent * 255 + 50) / 100);
         return 0;
     }
 
@@ -80,8 +81,8 @@ public:
         std::set<Action> actions;
         for(auto &item:held) actions.insert(item.second);
         for(auto a:actions) if(a<16) out.buttons |= uint32_t(1)<<a;
-        out.l2 = triggerPressure(actions, L2, L2Quarter, L2Half, L2ThreeQuarters);
-        out.r2 = triggerPressure(actions, R2, R2Quarter, R2Half, R2ThreeQuarters);
+        out.l2 = triggerPressure(actions, L2, L2Pressure, config.l2Pressure);
+        out.r2 = triggerPressure(actions, R2, R2Pressure, config.r2Pressure);
         double x=double(actions.count(Right))-double(actions.count(Left));
         double y=double(actions.count(Down))-double(actions.count(Up));
         double length=std::hypot(x,y), scale=actions.count(Walk)?config.walkTilt:1;

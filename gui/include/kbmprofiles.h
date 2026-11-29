@@ -64,18 +64,26 @@ inline void load(QSettings &s, kbm::Config &c, QMap<int,int> &keys, QMap<int,int
     READ(smoothingMs); READ(recenterMs); READ(maximum); READ(walkTilt);
 #undef READ
     c.rollingWindow=s.value("rollingWindow",false).toBool();
-    c.invertY=s.value("invertY",false).toBool(); c.sanitize();
-    for(int a=0;a<kbm::Count;++a) {
-        const auto keySetting = QString("key%1").arg(a);
-        const int key = s.value(keySetting, keys.value(a)).toInt();
-        const bool partialTrigger = kbm::isPartialTrigger(a);
-        // On upgrade, an existing controller binding takes precedence over a new default.
-        const bool defaultConflicts = partialTrigger && !s.contains(keySetting)
-            && keys.key(key, kbm::Count) < kbm::L2Quarter;
-        keys[a] = reservedKey(key) || defaultConflicts ? 0 : key;
-        mouse[a] = partialTrigger ? 0
-            : std::clamp(s.value(QString("mouse%1").arg(a), mouse.value(a)).toInt(), 0, 5);
+    c.invertY=s.value("invertY",false).toBool();
+    c.l2Pressure = s.value("l2Pressure", c.l2Pressure).toInt();
+    c.r2Pressure = s.value("r2Pressure", c.r2Pressure).toInt();
+    c.sanitize();
+    for (int a = 0; a < kbm::L2Pressure; ++a) {
+        const int key = s.value(QString("key%1").arg(a), keys.value(a)).toInt();
+        keys[a] = reservedKey(key) ? 0 : key;
+        mouse[a] = std::clamp(s.value(QString("mouse%1").arg(a), mouse.value(a)).toInt(), 0, 5);
     }
+
+    auto loadPressureKey = [&](kbm::Action action, const char *setting, const char *legacySetting) {
+        const int key = s.value(setting, s.value(legacySetting, keys.value(action))).toInt();
+        const bool defaultConflicts = !s.contains(setting) && !s.contains(legacySetting)
+            && keys.key(key, kbm::Count) < kbm::L2Pressure;
+        keys[action] = reservedKey(key) || defaultConflicts ? 0 : key;
+        mouse.remove(action);
+    };
+    // The previous profile format stored L2 50% in slot 28 and R2 50% in slot 31.
+    loadPressureKey(kbm::L2Pressure, "l2PressureKey", "key28");
+    loadPressureKey(kbm::R2Pressure, "r2PressureKey", "key31");
 }
 inline void save(QSettings &s, kbm::Config &c, const QMap<int,int> &keys, const QMap<int,int> &mouse) {
     c.sanitize();
@@ -84,6 +92,13 @@ inline void save(QSettings &s, kbm::Config &c, const QMap<int,int> &keys, const 
     WRITE(smoothingMs); WRITE(recenterMs); WRITE(maximum); WRITE(walkTilt);
 #undef WRITE
     s.setValue("invertY",c.invertY); s.setValue("rollingWindow",c.rollingWindow);
-    for(int a=0;a<kbm::Count;++a) {s.setValue(QString("key%1").arg(a),keys.value(a));s.setValue(QString("mouse%1").arg(a),mouse.value(a));}
+    s.setValue("l2Pressure", c.l2Pressure);
+    s.setValue("r2Pressure", c.r2Pressure);
+    s.setValue("l2PressureKey", keys.value(kbm::L2Pressure));
+    s.setValue("r2PressureKey", keys.value(kbm::R2Pressure));
+    for (int a = 0; a < kbm::L2Pressure; ++a) {
+        s.setValue(QString("key%1").arg(a), keys.value(a));
+        s.setValue(QString("mouse%1").arg(a), mouse.value(a));
+    }
 }
 }
