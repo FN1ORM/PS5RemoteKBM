@@ -14,6 +14,7 @@ class QWidget;
 class QLabel;
 class StreamSession;
 class KbmInput : public QObject, public QAbstractNativeEventFilter {
+    Q_OBJECT
     QWindow *window;
     QPointer<StreamSession> session;
     QDialog *dialog=nullptr;
@@ -27,6 +28,8 @@ class KbmInput : public QObject, public QAbstractNativeEventFilter {
     QElapsedTimer clock;
     bool captured=false, testing=false, local_test_mode=false;
     int binding=-1;
+    int microphone_hotkey;
+    void setMicrophoneHotkey(int hotkey);
     std::function<void()> rebuildBindings;
     void buildControls(int initialPage, int initialAction);
     void load();
@@ -42,7 +45,11 @@ public:
     void release();
     void showControls();
     int runLocalTest();
+    QString microphoneHotkey() const;
     bool isCaptured() const { return captured; }
     bool eventFilter(QObject *object,QEvent *event) override;
     bool nativeEventFilter(const QByteArray &type,void *message,qintptr *result) override;
+
+signals:
+    void microphoneHotkeyChanged();
 };

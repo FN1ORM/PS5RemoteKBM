@@ -35,6 +35,8 @@
 #endif
 
 namespace {
+constexpr int microphoneBinding = kbm::Count;
+
 class StickPreview : public QWidget {
 public:
     kbm::Report report;
@@ -57,7 +59,8 @@ public:
 QSettings controlsSettings() { return QSettings("PS5RemoteKBM","Controls"); }
 }
 
-KbmInput::KbmInput(QWindow *w):QObject(w),window(w) {
+KbmInput::KbmInput(QWindow *w):QObject(w),window(w),
+    microphone_hotkey(KbmProfiles::loadMicrophoneHotkey(controlsSettings())) {
     clock.start(); load();
     qApp->installEventFilter(this); qApp->installNativeEventFilter(this);
     connect(&timer,&QTimer::timeout,this,[this]{tick();}); timer.setTimerType(Qt::PreciseTimer); timer.start(100);
@@ -85,6 +88,26 @@ void KbmInput::save() {
     s.sync();
     if(s.status()!=QSettings::NoError) QMessageBox::warning(dialog,"Controls","Could not save the input profile.");
 }
+QString KbmInput::microphoneHotkey() const
+{
+    return QKeySequence(microphone_hotkey).toString(QKeySequence::NativeText);
+}
+
+void KbmInput::setMicrophoneHotkey(int hotkey)
+{
+    if (hotkey == microphone_hotkey)
+        return;
+    auto settings = controlsSettings();
+    settings.setValue(KbmProfiles::microphoneHotkeySetting, hotkey);
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        QMessageBox::warning(dialog, tr("Controls"), tr("Could not save the microphone shortcut."));
+        return;
+    }
+    microphone_hotkey = hotkey;
+    emit microphoneHotkeyChanged();
+}
+
 void KbmInput::setSession(StreamSession *next) {
     release(); session=next;
     if(next) connect(next,&StreamSession::SessionQuit,this,[this]{release();});
@@ -172,7 +195,8 @@ bool KbmInput::nativeEventFilter(const QByteArray&,void *message,qintptr*) {
 bool KbmInput::eventFilter(QObject *object,QEvent *event) {
     if(object==window && (event->type()==QEvent::FocusOut || event->type()==QEvent::WindowDeactivate
         || event->type()==QEvent::Hide || event->type()==QEvent::Move || event->type()==QEvent::Resize || event->type()==QEvent::WindowStateChange)) release();
-    if (binding >= 0 && ((event->type() == QEvent::FocusOut && object->objectName() == "keyBinding")
+    if (binding >= 0 && ((event->type() == QEvent::FocusOut
+            && (object->objectName() == "keyBinding" || object->objectName() == "microphoneBinding"))
             || (event->type() == QEvent::WindowDeactivate && object == dialog))) {
         binding = -1;
         if (rebuildBindings) rebuildBindings();
@@ -180,6 +204,21 @@ bool KbmInput::eventFilter(QObject *object,QEvent *event) {
     if(testing && object==preview && (event->type()==QEvent::FocusOut || event->type()==QEvent::Hide)) release();
     if(event->type()==QEvent::KeyPress || event->type()==QEvent::KeyRelease) {
         auto e=static_cast<QKeyEvent*>(event); bool down=event->type()==QEvent::KeyPress;
+        if (binding == microphoneBinding && down) {
+            if (e->isAutoRepeat() || KbmProfiles::isModifierKey(e->key()))
+                return true;
+            binding = -1;
+            if (e->key() != Qt::Key_Escape) {
+                const int hotkey = KbmProfiles::shortcutKey(e->key(), e->modifiers());
+                if (KbmProfiles::canAssignMicrophoneHotkey(hotkey))
+                    setMicrophoneHotkey(hotkey);
+                else
+                    QMessageBox::information(dialog, tr("Microphone shortcut"),
+                        tr("Choose an available key or a combination with Ctrl or Shift."));
+            }
+            rebuildBindings();
+            return true;
+        }
         if(binding>=0 && down && !e->isAutoRepeat()) {
             const int key=KbmProfiles::bindingKey(e->key(),e->modifiers());
             if (!KbmProfiles::reservedKey(key)) {
@@ -204,9 +243,12 @@ bool KbmInput::eventFilter(QObject *object,QEvent *event) {
                 return false; // The main window handles the stream shortcut before game input.
             return true;
         }
-        // Let the stream window handle the microphone shortcut even during capture.
-        if (object == window && session && down && e->key() == Qt::Key_Apostrophe && e->modifiers() == Qt::NoModifier)
-            return false;
+        // The microphone shortcut takes priority over a matching controller key.
+        if (object == window && session && down && KbmProfiles::shortcutKey(e->key(), e->modifiers()) == microphone_hotkey) {
+            if (!e->isAutoRepeat() && session->GetConnected() && !session->IsViewOnly())
+                session->ToggleMute();
+            return true;
+        }
         if(captured && down && e->key()==Qt::Key_Escape) {release(); return true;}
         if(object==window && down && !e->isAutoRepeat() && e->key()==Qt::Key_F1) {if(captured) release(); else capture(false); return true;}
         if(captured) {
@@ -279,6 +321,19 @@ void KbmInput::buildControls(int initialPage, int initialAction)
     row->addWidget(add);
     row->addWidget(reset);
     layout->addLayout(row);
+
+    auto microphoneRow = new QHBoxLayout;
+    auto microphoneKey = new QPushButton;
+    microphoneKey->setObjectName("microphoneBinding");
+    microphoneKey->setAccessibleName(tr("Change microphone shortcut"));
+    microphoneKey->setToolTip(tr("Click, then press a key or a Ctrl/Shift combination. Esc cancels. The shortcut takes priority over matching controller bindings during a stream."));
+    microphoneRow->addWidget(new QLabel(tr("Microphone toggle")));
+    microphoneRow->addWidget(microphoneKey);
+    auto resetMicrophone = new QPushButton(tr("Reset"));
+    resetMicrophone->setAccessibleName(tr("Reset microphone shortcut"));
+    microphoneRow->addWidget(resetMicrophone);
+    microphoneRow->addStretch();
+    layout->addLayout(microphoneRow);
 
     auto tabs = new QTabWidget;
     layout->addWidget(tabs, 1);
@@ -363,7 +418,9 @@ void KbmInput::buildControls(int initialPage, int initialAction)
     layout->addLayout(footer);
     connect(close, &QPushButton::clicked, dialog, &QDialog::reject);
 
-    rebuildBindings = [this, actions, table, picture, key, mouse, clear] {
+    rebuildBindings = [this, actions, table, picture, key, mouse, clear, microphoneKey, resetMicrophone] {
+        microphoneKey->setText(binding == microphoneBinding ? tr("Press a shortcut…") : microphoneHotkey());
+        resetMicrophone->setEnabled(microphone_hotkey != KbmProfiles::defaultMicrophoneHotkey);
         const int selected = actions->currentIndex();
         const QSignalBlocker blockTable(table), blockMouse(mouse);
         for (int a = 0; a < kbm::Count; ++a) {
@@ -377,6 +434,15 @@ void KbmInput::buildControls(int initialPage, int initialAction)
         clear->setEnabled(keys.value(selected) != 0);
         mouse->setCurrentIndex(mouseButtons.value(selected));
     };
+    connect(microphoneKey, &QPushButton::clicked, dialog, [this] {
+        binding = microphoneBinding;
+        rebuildBindings();
+    });
+    connect(resetMicrophone, &QPushButton::clicked, dialog, [this] {
+        binding = -1;
+        setMicrophoneHotkey(KbmProfiles::defaultMicrophoneHotkey);
+        rebuildBindings();
+    });
     connect(actions, &QComboBox::currentIndexChanged, dialog, [this] { binding = -1; rebuildBindings(); });
     connect(table, &QTreeWidget::currentItemChanged, dialog, [table, actions](QTreeWidgetItem *item) {
         if (item) actions->setCurrentIndex(table->indexOfTopLevelItem(item));

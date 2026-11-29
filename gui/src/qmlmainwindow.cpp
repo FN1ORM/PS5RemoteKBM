@@ -5195,6 +5195,7 @@ renderer_backend_ready:
     connect(qml_engine, &QQmlEngine::quit, this, &QWindow::close);
 
     native_input = new KbmInput(this);
+    connect(native_input, &KbmInput::microphoneHotkeyChanged, this, &QmlMainWindow::microphoneHotkeyChanged);
     backend = new QmlBackend(settings, this);
     stats_overlay_widget = new StatsOverlayWidget(this, backend);
     fps_overlay_widget = new QLabel(nullptr, Qt::ToolTip | Qt::FramelessWindowHint |
@@ -7738,16 +7739,15 @@ void QmlMainWindow::render()
 
 }
 
+QString QmlMainWindow::microphoneHotkey() const
+{
+    return native_input ? native_input->microphoneHotkey() : QString();
+}
+
 bool QmlMainWindow::handleShortcut(QKeyEvent *event)
 {
     if (event->modifiers() == Qt::NoModifier) {
         switch (event->key()) {
-        case Qt::Key_Apostrophe:
-            if (!session)
-                return false;
-            if (!event->isAutoRepeat() && session->GetConnected() && !session->IsViewOnly())
-                session->ToggleMute();
-            return true;
         case Qt::Key_F11:
             if (windowState() != Qt::WindowFullScreen)
                 fullscreenTime();

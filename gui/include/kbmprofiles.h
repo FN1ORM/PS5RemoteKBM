@@ -24,6 +24,40 @@ inline bool reservedKey(int key) {
     return key==Qt::Key_F1 || key==Qt::Key_F2 || key==Qt::Key_F3 || key==Qt::Key_F4 || key==Qt::Key_Escape;
 }
 
+inline constexpr int defaultMicrophoneHotkey = Qt::Key_Apostrophe;
+inline constexpr char microphoneHotkeySetting[] = "shortcuts/microphone";
+
+inline int shortcutKey(int key, Qt::KeyboardModifiers modifiers)
+{
+    return bindingKey(key, modifiers) | int(modifiers);
+}
+
+inline bool isModifierKey(int key)
+{
+    return key == Qt::Key_Control || key == Qt::Key_Shift || key == Qt::Key_Alt
+        || key == Qt::Key_AltGr || key == Qt::Key_Meta;
+}
+
+inline bool canAssignMicrophoneHotkey(int shortcut)
+{
+    const auto combination = QKeyCombination::fromCombined(shortcut);
+    const int key = combination.key();
+    const auto modifiers = combination.keyboardModifiers();
+    if (!key || key == Qt::Key_unknown || isModifierKey(key) || reservedKey(key)
+        || (modifiers & ~(Qt::ControlModifier | Qt::ShiftModifier | Qt::KeypadModifier)))
+        return false;
+    if (key == Qt::Key_F11 && modifiers == Qt::NoModifier)
+        return false;
+    return !(modifiers.testFlag(Qt::ControlModifier)
+        && (key == Qt::Key_O || key == Qt::Key_Q || key == Qt::Key_S || key == Qt::Key_Z));
+}
+
+inline int loadMicrophoneHotkey(const QSettings &settings)
+{
+    const int hotkey = settings.value(microphoneHotkeySetting, defaultMicrophoneHotkey).toInt();
+    return canAssignMicrophoneHotkey(hotkey) ? hotkey : defaultMicrophoneHotkey;
+}
+
 inline void load(QSettings &s, kbm::Config &c, QMap<int,int> &keys, QMap<int,int> &mouse) {
 #define READ(field) c.field=s.value(#field,c.field).toDouble()
     READ(sensitivityX); READ(sensitivityY); READ(exponent); READ(deadzone); READ(antiDeadzone);

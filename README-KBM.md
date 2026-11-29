@@ -57,7 +57,7 @@ the video renderer, launch `PS5RemoteKBM.exe --input-test`.
 ## Controls
 
 F1 captures/releases the mouse during a stream. **Esc always releases**.
-Press the **apostrophe** key (`'`) to mute or unmute your microphone while the stream is focused.
+Press **apostrophe** (`'`) to mute or unmute your microphone while the stream is focused. Change the shortcut under **F2 → Microphone toggle**.
 Alt+Tab, focus loss, minimize, moving/resizing the window, menus and disconnect
 release input; press F1 again after returning. Controls remain neutral until armed.
 The title bar and stream overlay show capture state. **F2** opens the mapping,

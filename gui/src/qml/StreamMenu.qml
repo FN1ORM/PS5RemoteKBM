@@ -145,7 +145,7 @@ Rectangle {
                 }
 
                 Switch {
-                    text: qsTr("Microphone (')")
+                    text: qsTr("Microphone (%1)").arg(Chiaki.window.microphoneHotkey)
                     enabled: !!Chiaki.session && Chiaki.session.connected && !Chiaki.session.viewOnly
                     checked: !!Chiaki.session && !Chiaki.session.muted
                     onToggled: if (Chiaki.session) Chiaki.session.muted = !checked

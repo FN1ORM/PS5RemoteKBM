@@ -288,7 +288,7 @@ Different metrics describe different stages. Do not call a short smooth interval
 | F4 | Connection diagnostics and video presets |
 | Alt+F5 | Toggle Watch only on the current stream |
 | Ctrl+O | Open or close the stream menu, including during keyboard capture |
-| Apostrophe (`'`) | Mute or unmute the microphone during Remote Play, including during keyboard capture |
+| Apostrophe (`'`) by default | Mute or unmute the microphone during Remote Play, including during keyboard capture |
 | W / A / S / D | Left stick |
 | Mouse movement | Right stick |
 | Numpad 8 / 2 / 4 / 6 | Hold right stick up / down / left / right. Combine two for a diagonal. |
@@ -300,6 +300,8 @@ Different metrics describe different stages. Do not call a short smooth interval
 | Arrow keys | D-pad |
 | P | PS button |
 | Ctrl | Partial left-stick walking tilt |
+
+To change the microphone shortcut, open **F2**, click the current key beside **Microphone toggle**, and press a key or a Ctrl/Shift combination. The shortcut applies across input profiles and takes priority over a matching controller binding during gameplay. **Reset** restores apostrophe. The stream menu shows the active shortcut.
 
 Control is deliberately unarmed until F1. Switching applications, losing focus, opening controls, minimizing, moving/resizing the window and disconnecting release capture and held controls. Return to the stream and press F1 again. Escape is for releasing the laptop mouse; use C for the game's Circle action.
 

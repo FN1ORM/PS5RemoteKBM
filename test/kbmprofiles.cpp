@@ -28,5 +28,19 @@ int main(int argc,char **argv) {
     QMap<int,int> legacyKeys{{kbm::RightStickUp,num8}},legacyMouse;
     KbmProfiles::load(s,b,legacyKeys,legacyMouse);
     if(legacyKeys[kbm::Cross]!=Qt::Key_Z || legacyKeys[kbm::RightStickUp]!=num8) return 5;
-    std::puts("PASS: all mouse settings/bindings roundtrip, isolated profiles, invalid config and reserved keys");
+    s.endGroup();
+    if (KbmProfiles::loadMicrophoneHotkey(s) != Qt::Key_Apostrophe) return 6;
+    const int micKey = KbmProfiles::shortcutKey(Qt::Key_M, Qt::ControlModifier);
+    if (!KbmProfiles::canAssignMicrophoneHotkey(micKey)
+        || KbmProfiles::shortcutKey(Qt::Key_M, Qt::NoModifier) == micKey
+        || KbmProfiles::canAssignMicrophoneHotkey(KbmProfiles::shortcutKey(Qt::Key_O, Qt::ControlModifier))
+        || KbmProfiles::canAssignMicrophoneHotkey(Qt::Key_F11)
+        || KbmProfiles::canAssignMicrophoneHotkey(Qt::Key_Escape)) return 7;
+    s.setValue(KbmProfiles::microphoneHotkeySetting, micKey);
+    s.sync();
+    QSettings reopened(s.fileName(), QSettings::IniFormat);
+    if (KbmProfiles::loadMicrophoneHotkey(reopened) != micKey) return 8;
+    reopened.setValue(KbmProfiles::microphoneHotkeySetting, int(Qt::Key_F1));
+    if (KbmProfiles::loadMicrophoneHotkey(reopened) != Qt::Key_Apostrophe) return 9;
+    std::puts("PASS: input profiles, microphone shortcut persistence, and reserved keys");
 }

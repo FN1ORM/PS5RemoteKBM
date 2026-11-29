@@ -60,6 +60,7 @@ class QmlMainWindow : public QWindow
     Q_OBJECT
     Q_PROPERTY(bool hasVideo READ hasVideo NOTIFY hasVideoChanged)
     Q_PROPERTY(int streamFps READ streamFps NOTIFY streamFpsChanged)
+    Q_PROPERTY(QString microphoneHotkey READ microphoneHotkey NOTIFY microphoneHotkeyChanged)
     Q_PROPERTY(int droppedFrames READ droppedFrames NOTIFY droppedFramesChanged)
     Q_PROPERTY(bool keepVideo READ keepVideo WRITE setKeepVideo NOTIFY keepVideoChanged)
     Q_PROPERTY(bool loadingTransitionComplete READ loadingTransitionComplete NOTIFY loadingTransitionCompleteChanged)
@@ -119,6 +120,7 @@ public:
 
     bool hasVideo() const;
     int droppedFrames() const;
+    QString microphoneHotkey() const;
     int streamFps() const { return stream_fps; }
     void increaseDroppedFrames();
 
@@ -185,6 +187,7 @@ signals:
     void hasVideoChanged();
     void droppedFramesChanged();
     void streamFpsChanged();
+    void microphoneHotkeyChanged();
     void keepVideoChanged();
     void videoModeChanged();
     void zoomFactorChanged();

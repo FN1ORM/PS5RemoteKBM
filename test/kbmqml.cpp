@@ -281,6 +281,7 @@ Window {
     property bool keepVideo: true
     property bool loadingTransitionComplete: true
     property bool nativeFpsVisible: false
+    property string microphoneHotkey: "'"
     property int droppedFrames: 1
     property int videoMode: 0
     property int videoPreset: 0
