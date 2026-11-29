@@ -42,5 +42,19 @@ int main(int argc,char **argv) {
     if (KbmProfiles::loadMicrophoneHotkey(reopened) != micKey) return 8;
     reopened.setValue(KbmProfiles::microphoneHotkeySetting, int(Qt::Key_F1));
     if (KbmProfiles::loadMicrophoneHotkey(reopened) != Qt::Key_Apostrophe) return 9;
+    s.beginGroup("profiles/LegacyTriggers");
+    s.setValue("key0", int(Qt::Key_1));
+    s.setValue(QString("mouse%1").arg(kbm::R2Half), 3);
+    QMap<int, int> triggerKeys{{kbm::L2Quarter, Qt::Key_1}, {kbm::L2Half, Qt::Key_2}, {kbm::R2Half, Qt::Key_5}};
+    QMap<int, int> triggerMouse{{kbm::R2, 1}, {kbm::L2, 2}};
+    KbmProfiles::load(s, b, triggerKeys, triggerMouse);
+    if (triggerKeys[kbm::Cross] != Qt::Key_1 || triggerKeys[kbm::L2Quarter] != 0
+        || triggerKeys[kbm::L2Half] != Qt::Key_2 || triggerMouse[kbm::R2Half] != 0
+        || triggerMouse[kbm::L2] != 2 || triggerMouse[kbm::R2] != 1) return 10;
+    triggerKeys[kbm::L2Quarter] = Qt::Key_F6;
+    KbmProfiles::save(s, b, triggerKeys, triggerMouse);
+    triggerKeys.clear();
+    KbmProfiles::load(s, b, triggerKeys, triggerMouse);
+    if (triggerKeys[kbm::L2Quarter] != Qt::Key_F6 || triggerKeys[kbm::R2Half] != Qt::Key_5) return 11;
     std::puts("PASS: input profiles, microphone shortcut persistence, and reserved keys");
 }

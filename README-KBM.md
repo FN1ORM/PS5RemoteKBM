@@ -67,7 +67,9 @@ sensitivity and local test panel; it also has a button on the home screen.
 |---|---|
 | W/A/S/D | Left stick, circularly normalized diagonals |
 | Relative mouse | Right stick |
-| Left/right mouse | R2/L2 |
+| Left/right mouse | Full R2/L2 |
+| 1 / 2 / 3 (number row) | Hold L2 at 25% / 50% / 75% |
+| 4 / 5 / 6 (number row) | Hold R2 at 25% / 50% / 75% |
 | Space / C / E / R | Cross / Circle / Square / Triangle |
 | Shift / V | L3 / R3 |
 | Q / F | L1 / R1 |

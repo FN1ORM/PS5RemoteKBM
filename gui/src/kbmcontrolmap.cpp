@@ -15,13 +15,13 @@ struct Group {
     QList<Action> actions;
 };
 const std::array<Group, 12> groups {{
-    {"L2  ·  Trigger", {.19, .019}, {L2}},
+    {"L2  ·  Trigger", {.19, .019}, {L2, L2Quarter, L2Half, L2ThreeQuarters}},
     {"L1  ·  Bumper", {.20, .047}, {L1}},
     {"Create", {.26, .13}, {Share}},
     {"D-pad", {.18, .29}, {DUp, DRight, DDown, DLeft}},
     {"Left stick", {.335, .50}, {Up, Right, Down, Left, L3, Walk}},
     {"PS button", {.50, .50}, {PS}},
-    {"R2  ·  Trigger", {.81, .019}, {R2}},
+    {"R2  ·  Trigger", {.81, .019}, {R2, R2Quarter, R2Half, R2ThreeQuarters}},
     {"R1  ·  Bumper", {.80, .047}, {R1}},
     {"Options", {.74, .13}, {Options}},
     {"Touchpad click", {.59, .22}, {Touchpad}},
@@ -37,7 +37,8 @@ const char *kbmActionName(kbm::Action action)
         "Cross", "Circle", "Square", "Triangle", "D-pad left", "D-pad right", "D-pad up", "D-pad down",
         "L1", "R1", "L3", "R3", "Options", "Create / Share", "Touchpad click", "PS button",
         "L2", "R2", "Move up", "Move down", "Move left", "Move right", "Walk",
-        "Right stick up", "Right stick down", "Right stick left", "Right stick right"
+        "Right stick up", "Right stick down", "Right stick left", "Right stick right",
+        "L2 (25%)", "L2 (50%)", "L2 (75%)", "R2 (25%)", "R2 (50%)", "R2 (75%)"
     };
     static_assert(std::size(names) == kbm::Count);
     return names[action];

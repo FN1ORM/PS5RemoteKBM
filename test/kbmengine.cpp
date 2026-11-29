@@ -40,7 +40,40 @@ static void check_remote_input_gate()
     check(!gate.Suppresses(state), "fresh input works after release despite controller drift");
 }
 
+static void check_partial_triggers()
+{
+    using namespace kbm;
+    Engine input;
+    const Action left[] = {L2Quarter, L2Half, L2ThreeQuarters};
+    const Action right[] = {R2Quarter, R2Half, R2ThreeQuarters};
+    const int pressure[] = {64, 128, 191};
+
+    for (int i = 0; i < 3; ++i) {
+        input.key(i, left[i], true);
+        input.key(3 + i, right[i], true);
+        const auto report = input.tick(i);
+        check(report.l2 == pressure[i] && report.r2 == pressure[i] && !report.buttons,
+            "partial trigger presses send analog values");
+    }
+
+    input.key(10, R2, true);
+    input.key(2, L2ThreeQuarters, false);
+    const auto full = input.tick(3);
+    check(full.l2 == 128 && full.r2 == 255, "full press overrides partial pressure on its own trigger");
+    input.key(10, R2, false);
+    check(input.tick(4).r2 == 191, "full press release restores held partial pressure");
+    input.key(5, R2ThreeQuarters, false);
+    input.key(4, R2Half, false);
+    check(input.tick(5).r2 == 64, "release falls back to the next held pressure");
+    input.key(3, R2Quarter, false);
+    check(input.tick(6).r2 == 0, "release of the last key neutralizes the right trigger");
+    input.reset();
+    const auto neutral = input.tick(7);
+    check(!neutral.l2 && !neutral.r2, "capture reset neutralizes partial triggers");
+}
+
 int main() {
+    check_partial_triggers();
     check_remote_input_gate();
     using namespace kbm;
     Engine e;

@@ -74,7 +74,8 @@ void KbmInput::defaults() {
         Qt::Key_Up,Qt::Key_Down,Qt::Key_Q,Qt::Key_F,Qt::Key_Shift,Qt::Key_V,Qt::Key_Return,0,Qt::Key_Tab,
         Qt::Key_P,0,0,Qt::Key_W,Qt::Key_S,Qt::Key_A,Qt::Key_D,Qt::Key_Control,
         KbmProfiles::bindingKey(Qt::Key_8,Qt::KeypadModifier),KbmProfiles::bindingKey(Qt::Key_2,Qt::KeypadModifier),
-        KbmProfiles::bindingKey(Qt::Key_4,Qt::KeypadModifier),KbmProfiles::bindingKey(Qt::Key_6,Qt::KeypadModifier)};
+        KbmProfiles::bindingKey(Qt::Key_4,Qt::KeypadModifier),KbmProfiles::bindingKey(Qt::Key_6,Qt::KeypadModifier),
+        Qt::Key_1, Qt::Key_2, Qt::Key_3, Qt::Key_4, Qt::Key_5, Qt::Key_6};
     for(int a=0;a<kbm::Count;++a) if(bindings[a]) keys.insert(a,bindings[a]);
     mouseButtons.insert(kbm::R2,1); mouseButtons.insert(kbm::L2,2);
 }
@@ -261,9 +262,14 @@ bool KbmInput::eventFilter(QObject *object,QEvent *event) {
                 // Use the scan code where Windows provides it so the key-up
                 // releases the same physical input across a Num Lock change.
                 const int64_t physical=e->nativeScanCode()?e->nativeScanCode():key;
-                for(auto it=keys.cbegin();it!=keys.cend();++it)
-                    if(!down || it.value()==matched)
+                for(auto it=keys.cbegin();it!=keys.cend();++it) {
+                    // Partial trigger keys default to the number row. A keypad key
+                    // can drive them only if it is explicitly assigned.
+                    const bool matches = it.value() == matched
+                        && (key == matched || !kbm::isPartialTrigger(it.key()));
+                    if(!down || matches)
                         engine.key(-1-physical*kbm::Count-it.key(),kbm::Action(it.key()),down);
+                }
             }
             tick(); return true;
         }
@@ -400,6 +406,7 @@ void KbmInput::buildControls(int initialPage, int initialAction)
     auto clear = new QPushButton("Clear");
     clear->setAccessibleName("Clear keyboard binding");
     auto mouse = new QComboBox;
+    mouse->setPlaceholderText(tr("Keyboard only"));
     mouse->addItems({"Unbound", "Left", "Right", "Middle", "Side 1", "Side 2"});
     grid->addWidget(actions, 1, 0);
     grid->addWidget(key, 1, 1);
@@ -426,13 +433,14 @@ void KbmInput::buildControls(int initialPage, int initialAction)
         for (int a = 0; a < kbm::Count; ++a) {
             auto item = table->topLevelItem(a);
             item->setText(1, keys.value(a) ? QKeySequence(keys.value(a)).toString(QKeySequence::NativeText) : "Unbound");
-            item->setText(2, mouse->itemText(mouseButtons.value(a)));
+            item->setText(2, kbm::isPartialTrigger(a) ? tr("Keyboard only") : mouse->itemText(mouseButtons.value(a)));
         }
         table->setCurrentItem(table->topLevelItem(selected));
         picture->setAction(kbm::Action(selected));
         key->setText(binding == selected ? "Press a key…" : table->topLevelItem(selected)->text(1));
         clear->setEnabled(keys.value(selected) != 0);
-        mouse->setCurrentIndex(mouseButtons.value(selected));
+        mouse->setEnabled(!kbm::isPartialTrigger(selected));
+        mouse->setCurrentIndex(kbm::isPartialTrigger(selected) ? -1 : mouseButtons.value(selected));
     };
     connect(microphoneKey, &QPushButton::clicked, dialog, [this] {
         binding = microphoneBinding;

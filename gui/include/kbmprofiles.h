@@ -66,9 +66,15 @@ inline void load(QSettings &s, kbm::Config &c, QMap<int,int> &keys, QMap<int,int
     c.rollingWindow=s.value("rollingWindow",false).toBool();
     c.invertY=s.value("invertY",false).toBool(); c.sanitize();
     for(int a=0;a<kbm::Count;++a) {
-        keys[a]=s.value(QString("key%1").arg(a),keys.value(a)).toInt();
-        mouse[a]=std::max(0,std::min(5,s.value(QString("mouse%1").arg(a),mouse.value(a)).toInt()));
-        if(reservedKey(keys[a])) keys[a]=0;
+        const auto keySetting = QString("key%1").arg(a);
+        const int key = s.value(keySetting, keys.value(a)).toInt();
+        const bool partialTrigger = kbm::isPartialTrigger(a);
+        // On upgrade, an existing controller binding takes precedence over a new default.
+        const bool defaultConflicts = partialTrigger && !s.contains(keySetting)
+            && keys.key(key, kbm::Count) < kbm::L2Quarter;
+        keys[a] = reservedKey(key) || defaultConflicts ? 0 : key;
+        mouse[a] = partialTrigger ? 0
+            : std::clamp(s.value(QString("mouse%1").arg(a), mouse.value(a)).toInt(), 0, 5);
     }
 }
 inline void save(QSettings &s, kbm::Config &c, const QMap<int,int> &keys, const QMap<int,int> &mouse) {
