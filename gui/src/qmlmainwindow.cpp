@@ -7693,6 +7693,12 @@ bool QmlMainWindow::handleShortcut(QKeyEvent *event)
 {
     if (event->modifiers() == Qt::NoModifier) {
         switch (event->key()) {
+        case Qt::Key_Apostrophe:
+            if (!session)
+                return false;
+            if (!event->isAutoRepeat() && session->GetConnected() && !session->IsViewOnly())
+                session->ToggleMute();
+            return true;
         case Qt::Key_F11:
             if (windowState() != Qt::WindowFullScreen)
                 fullscreenTime();
@@ -7715,12 +7721,6 @@ bool QmlMainWindow::handleShortcut(QKeyEvent *event)
     case Qt::Key_Z:
         if (has_video)
             setVideoMode(videoMode() == VideoMode::Zoom ? VideoMode::Normal : VideoMode::Zoom);
-        return true;
-    case Qt::Key_M:
-        if (event->modifiers() != Qt::ControlModifier)
-            return false;
-        if (!event->isAutoRepeat() && session && session->GetConnected() && !session->IsViewOnly())
-            session->ToggleMute();
         return true;
     case Qt::Key_O:
         if (!session || event->modifiers() != Qt::ControlModifier)

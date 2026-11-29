@@ -205,8 +205,7 @@ bool KbmInput::eventFilter(QObject *object,QEvent *event) {
             return true;
         }
         // Let the stream window handle the microphone shortcut even during capture.
-        // Handle key-up normally so a mapped M key can still be released.
-        if (object == window && down && e->key() == Qt::Key_M && e->modifiers() == Qt::ControlModifier)
+        if (object == window && session && down && e->key() == Qt::Key_Apostrophe && e->modifiers() == Qt::NoModifier)
             return false;
         if(captured && down && e->key()==Qt::Key_Escape) {release(); return true;}
         if(object==window && down && !e->isAutoRepeat() && e->key()==Qt::Key_F1) {if(captured) release(); else capture(false); return true;}
