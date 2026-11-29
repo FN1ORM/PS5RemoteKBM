@@ -7717,7 +7717,9 @@ bool QmlMainWindow::handleShortcut(QKeyEvent *event)
             setVideoMode(videoMode() == VideoMode::Zoom ? VideoMode::Normal : VideoMode::Zoom);
         return true;
     case Qt::Key_M:
-        if (session)
+        if (event->modifiers() != Qt::ControlModifier)
+            return false;
+        if (!event->isAutoRepeat() && session && session->GetConnected() && !session->IsViewOnly())
             session->ToggleMute();
         return true;
     case Qt::Key_O:

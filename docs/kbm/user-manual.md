@@ -283,6 +283,7 @@ Different metrics describe different stages. Do not call a short smooth interval
 | F4 | Connection diagnostics and video presets |
 | Alt+F5 | Toggle Watch only on the current stream |
 | Ctrl+O | Open or close the stream menu, including during keyboard capture |
+| Ctrl+M | Mute or unmute the microphone during Remote Play, including during keyboard capture |
 | W / A / S / D | Left stick |
 | Mouse movement | Right stick |
 | Numpad 8 / 2 / 4 / 6 | Hold right stick up / down / left / right. Combine two for a diagonal. |
